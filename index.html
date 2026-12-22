@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="fr" data-etat="apercu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Futile, totalement inutile donc indispensable</title>
+<meta name="description" content="Une app Mac gratuite pour donner à vos dossiers une couleur, un emoji ou un symbole. Totalement inutile, donc indispensable.">
+<meta property="og:title" content="Futile">
+<meta property="og:description" content="Des dossiers de toutes les couleurs, avec un emoji dessus. Totalement inutile, donc indispensable.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://skidtek.github.io/futile/">
+<meta property="og:image" content="https://skidtek.github.io/futile/partage.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f8ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#18213f" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/svg+xml" href="icone.svg">
+<style>
+/* Les couleurs du fond du DMG : nuit, neige, et le rose du dossier */
+:root {
+  color-scheme: light;
+  --nuit: #121b42; --ciel: #4058a3; --colline: #6f8fd6;
+  --sol: #f3f8ff; --surface: #fff; --filet: #cfdcf0; --encre: #17203f; --douce: #4a5a7d; --lien: #b3205a;
+  --rose: #c7285f; --rose-survol: #a51d4c;
+  --marge: clamp(20px, 5vw, 72px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --ciel: #2c3f80; --colline: #3b5299;
+    --sol: #18213f; --surface: #212c50; --filet: #3a4871; --encre: #eaf1ff; --douce: #b4c2e2; --lien: #ff9dbd;
+  }
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { font: 400 1.125rem/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: var(--encre); background: var(--sol); }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--lien); outline-offset: 3px; border-radius: 6px; }
+h1, h2 { font-weight: 800; letter-spacing: -.028em; text-wrap: balance; }
+h1 { font-size: clamp(2.6rem, 5.4vw, 4.6rem); line-height: 1; }
+h2 { font-size: clamp(1.9rem, 3.6vw, 3rem); line-height: 1.06; max-width: 15em; }
+h3 { font-size: 1.125rem; font-weight: 650; }
+p { max-width: 36em; text-wrap: pretty; }
+.cadre { max-width: calc(1200px + 2 * var(--marge)); margin-inline: auto; padding-inline: var(--marge); }
+.evitement { position: absolute; left: -999px; }
+.evitement:focus { left: 16px; top: 16px; z-index: 9; background: #fff; color: #17203f; padding: 10px 16px; }
+html:not([data-etat="apercu"]) .si-apercu { display: none; }
+
+/* L'accueil prend la teinte du dossier choisi */
+.jour { --teinte: #ff5c8a; background: linear-gradient(color-mix(in srgb, var(--teinte) 30%, var(--sol)), var(--sol)); }
+/* La nuit : la section des effets */
+.nuit { position: relative; color: #fff; background: linear-gradient(var(--nuit), var(--ciel) 88%); overflow: clip; }
+.nuit :focus-visible { outline-color: #ffd23f; }
+.nuit > .cadre { position: relative; }
+.relief { position: absolute; inset: auto 0 -1px; width: 100%; height: clamp(110px, 17vw, 230px); display: block; }
+#neige { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+
+.barre { display: flex; align-items: center; gap: 28px; padding-block: 24px; }
+.barre b { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.barre a { text-decoration: none; padding-block: 6px; }
+.barre a:hover { text-decoration: underline; }
+.boutons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.boutons button { font: inherit; font-size: 1rem; color: inherit; background: #ffffff1f; border: 1px solid #ffffff59; border-radius: 999px; padding: 10px 20px; cursor: pointer; }
+.boutons button:hover { background: #ffffff38; }
+
+.bouton { display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; padding: 13px 26px; border-radius: 999px; background: var(--rose); color: #fff; font-weight: 650; text-decoration: none; transition: background-color .2s; }
+.bouton:hover { background: var(--rose-survol); }
+.bouton svg { width: 22px; height: 22px; flex: none; }
+.bouton + small { display: block; margin-top: 12px; }
+small { font-size: .95rem; color: var(--douce); }
+.nuit small { color: #dbe6ff; }
+
+.accueil { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px 64px; align-items: center; padding-block: clamp(36px, 7vh, 90px) clamp(48px, 8vh, 100px); }
+.tempete { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: center; padding-block: clamp(72px, 9vw, 120px) clamp(150px, 21vw, 300px); }
+.tempete p { margin-top: 18px; color: #dbe6ff; }
+.accueil > div:first-child > p { margin-top: 22px; font-size: 1.25rem; line-height: 1.45; }
+
+/* Le bureau à personnaliser, et la fenêtre à secouer */
+.fenetre { position: relative; z-index: 2; width: min(100%, 500px); margin-inline: auto; border-radius: 20px; background: var(--surface); color: var(--encre); box-shadow: 0 24px 60px #060b2280; }
+.titre { display: flex; align-items: center; height: 52px; padding-inline: 18px; gap: 8px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; border-bottom: 1px solid var(--filet); border-radius: 20px 20px 0 0; }
+.titre:active { cursor: grabbing; }
+.titre i { width: 13px; height: 13px; border-radius: 50%; background: var(--c); }
+.titre span { flex: 1; text-align: center; padding: 12px 45px 0 0; font-size: .95rem; font-weight: 650; }
+.bureau { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 20px 20px 12px; }
+.bureau button { font: inherit; font-size: .95rem; color: inherit; background: none; border: 0; border-radius: 14px; padding: 10px 6px 8px; cursor: pointer; }
+.bureau button:hover { background: color-mix(in srgb, var(--encre) 6%, transparent); }
+.bureau button[aria-pressed="true"] { background: color-mix(in srgb, var(--encre) 11%, transparent); font-weight: 650; }
+.bureau svg { width: min(88%, 116px); height: auto; display: block; margin: 0 auto 6px; }
+.reglages { padding: 4px 20px 22px; }
+.lettre { padding: 30px 28px 34px; }
+.lettre p { color: var(--encre); margin-top: 0; }
+.lettre p + p { margin-top: 10px; color: var(--douce); }
+.choix { border: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+.choix legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.choix label { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; cursor: pointer; font-size: 1.45rem; line-height: 1; }
+.choix input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.choix .teinte::before { content: ""; width: 26px; height: 26px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px #0003; }
+.choix label:has(:checked) { box-shadow: inset 0 0 0 2.5px var(--encre); }
+.choix label:has(:focus-visible) { outline: 3px solid var(--lien); outline-offset: 2px; }
+
+section { padding-block: clamp(56px, 8vw, 108px); }
+section h2 + p { margin-top: 18px; }
+.filet { border-top: 1px solid var(--filet); }
+.deux { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px 64px; align-items: center; }
+.deux p + p { margin-top: 14px; }
+.capture { width: 100%; height: auto; display: block; }
+
+.effets { padding-top: 8px; }
+.effets dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 48px; margin-top: 0; }
+.effets dl div, .ouverture li { border-top: 1px solid var(--filet); padding-top: 16px; }
+dt { font-weight: 650; }
+dd { margin: 6px 0 0; color: var(--douce); }
+
+.verite .cadre { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 36px 64px; align-items: start; }
+.verite table { width: 100%; border-collapse: collapse; }
+.verite th, .verite td { text-align: left; font-weight: 400; padding: 13px 0; border-bottom: 1px solid var(--filet); vertical-align: top; }
+.verite tr:last-child > * { border-bottom: 0; }
+.verite th { padding-right: 20px; }
+.verite td { font-weight: 650; text-align: right; }
+
+.telecharger { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px 64px; align-items: start; }
+.telecharger dl { display: grid; gap: 18px; }
+.ouverture { padding-top: 0; }
+.ouverture ol { list-style: none; padding: 0; margin-top: 36px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 48px; counter-reset: etape; }
+.ouverture li { counter-increment: etape; }
+.ouverture h3::before { content: counter(etape) ". "; }
+.ouverture li p { margin-top: 4px; color: var(--douce); }
+
+footer { border-top: 1px solid var(--filet); padding-block: 30px 44px; font-size: 1rem; }
+footer .cadre { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+footer .cadre > :first-child { margin-right: auto; }
+
+@media (max-width: 860px) {
+  .barre { gap: 16px; } .barre .second { display: none; }
+  .accueil, .tempete, .deux, .verite .cadre, .telecharger, .ouverture ol { grid-template-columns: minmax(0, 1fr); }
+  .effets dl { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .accueil { gap: 64px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .bouton { transition: none; } }
+</style>
+</head>
+<body>
+<a class="evitement" href="#contenu">Aller au contenu</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="d" viewBox="180 300 664 520" overflow="visible">
+  <path fill="currentColor" d="M192 370q0-54 54-54h150q24 0 40 18l26 30q12 14 32 14h284q54 0 54 54v300H192z"/><path fill="#000" opacity=".2" d="M192 370q0-54 54-54h150q24 0 40 18l26 30q12 14 32 14h284q54 0 54 54v300H192z"/><rect x="192" y="426" width="640" height="374" rx="54" fill="currentColor"/>
+</symbol></svg>
+
+<div class="jour" id="jour">
+  <header>
+    <nav class="cadre barre" aria-label="Navigation principale">
+      <b><img src="icone.svg" alt="" width="36" height="36">Futile</b>
+      <a class="second" href="#dossiers">Dossiers</a>
+      <a class="second" href="#effets">Effets</a>
+      <a class="second" href="#verite">Utilité</a>
+      <a href="#telecharger">Télécharger</a>
+    </nav>
+  </header>
+  <div class="cadre accueil" id="contenu">
+    <div>
+      <h1>Totalement inutile, donc indispensable.</h1>
+      <p>Futile donne à chaque dossier sa couleur et son emoji. Votre Mac n’en sera pas plus rapide. Vous, un peu plus joyeux.</p>
+      <a class="bouton" href="https://github.com/skidtek/futile/releases/latest/download/Futile.dmg">Télécharger pour Mac</a>
+      <small>Gratuit. Version <span class="version">0.2.2</span>, pour macOS 26 et suivants</small>
+    </div>
+    <div class="fenetre" role="group" aria-label="Essayez : choisissez un dossier, puis sa couleur et son emoji">
+      <div class="bureau" id="bureau"></div>
+      <div class="reglages">
+        <fieldset class="choix" id="couleurs"><legend>Couleur du dossier</legend></fieldset>
+        <fieldset class="choix" id="motifs"><legend>Emoji du dossier</legend></fieldset>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main>
+<div class="cadre">
+  <section class="deux" id="dossiers">
+    <div>
+      <h2>Vos dossiers méritent mieux que le bleu</h2>
+      <p>Déposez-en un ou plusieurs dans Futile, choisissez, appliquez. Le Finder les affiche aussitôt, et ils restent ainsi même quand l’app est fermée.</p>
+    </div>
+    <img class="capture" src="capture.webp" width="1400" height="1055" alt="La fenêtre de Futile : l’aperçu d’un dossier à gauche, les couleurs et les symboles à droite" loading="lazy">
+  </section>
+  <section class="effets">
+    <dl>
+      <div><dt>Toutes les couleurs</dt><dd>Une palette prête à l’emploi, ou exactement la teinte que vous avez en tête.</dd></div>
+      <div><dt>Emojis et symboles</dt><dd>N’importe quel emoji, ou l’un des milliers de symboles d’Apple, à chercher en français.</dd></div>
+      <div><dt>Retour en arrière</dt><dd>⌘Z si la licorne était de trop. L’icône d’origine revient quand vous voulez.</dd></div>
+    </dl>
+  </section>
+</div>
+
+<section class="nuit" id="nuit" style="padding:0" aria-labelledby="titre-effets">
+  <svg class="relief" viewBox="0 0 1440 230" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="var(--colline)" d="M0 110Q280 10 620 92T1440 30V230H0z"/>
+    <path fill="var(--sol)" d="M0 150Q230 92 500 138T990 130T1440 112V230H0z"/>
+  </svg>
+  <div class="cadre tempete" id="effets">
+    <div>
+      <h2 id="titre-effets">Et quand les dossiers sont faits, il neige</h2>
+      <p>La neige s’accumule sur vos fenêtres, sous une guirlande si vous voulez. Pour faire le ménage, secouez : attrapez celle-ci par son titre.</p>
+      <p>C’est le premier effet de Futile. D’autres suivront, tout aussi dispensables.</p>
+      <div class="boutons"><button type="button" id="deneiger">Déneiger</button><button type="button" id="pause">Arrêter la neige</button></div>
+    </div>
+    <div class="fenetre" id="fenetre">
+      <div class="titre" id="titre"><i style="--c:#ff5f57"></i><i style="--c:#febc2e"></i><i style="--c:#28c840"></i><span>Secouez-moi</span></div>
+      <div class="lettre"><p>Rapport trimestriel, version finale 7</p><p>Les clics passent à travers les flocons : vous pouvez donc continuer à travailler. Désolé.</p></div>
+    </div>
+  </div>
+  <canvas id="neige" aria-hidden="true"></canvas>
+</section>
+
+<section class="verite" id="verite"><div class="cadre">
+  <div>
+    <h2>À quoi ça sert ?</h2>
+    <p style="margin-top:18px">À rien. C’est écrit dans le nom, et c’est tout l’intérêt : le reste de votre Mac est déjà bien assez sérieux.</p>
+  </div>
+  <table>
+    <tbody>
+      <tr><th scope="row">Productivité gagnée</th><td>Aucune</td></tr>
+      <tr><th scope="row">Problème résolu</th><td>Aucun</td></tr>
+      <tr><th scope="row">Compte à créer</th><td>Aucun</td></tr>
+      <tr><th scope="row">Données envoyées</th><td>Aucune, l’app n’utilise pas le réseau</td></tr>
+      <tr><th scope="row">Accès à vos écrans</th><td>Aucun, elle lit seulement la position des fenêtres</td></tr>
+      <tr><th scope="row">Envie de recolorer un dossier</th><td>Permanente</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<div class="cadre">
+  <section class="telecharger filet" id="telecharger">
+    <div>
+      <h2>Vous n’en avez pas besoin. Prenez-la quand même.</h2>
+      <p>Ouvrez l’image disque, puis glissez Futile dans le dossier Applications.</p>
+      <a class="bouton" href="https://github.com/skidtek/futile/releases/latest/download/Futile.dmg">Télécharger pour Mac</a>
+      <small>Version <span class="version">0.2.2</span>. <a href="https://github.com/skidtek/futile/releases">Toutes les versions et leurs empreintes</a></small>
+    </div>
+    <dl>
+      <div><dt>Prix</dt><dd>Gratuit, sans abonnement et sans publicité.</dd></div>
+      <div><dt>Système</dt><dd>macOS 26 Tahoe ou plus récent, Apple silicon et Intel.</dd></div>
+      <div><dt>Bon à savoir</dt><dd>macOS range chaque icône personnalisée dans un petit fichier caché, à l’intérieur du dossier.</dd></div>
+    </dl>
+  </section>
+
+  <section class="ouverture si-apercu" id="ouverture">
+    <h2>La première ouverture</h2>
+    <p>Cette version d’aperçu est signée par SKStudio, mais pas vérifiée par Apple. macOS la bloque donc une fois.</p>
+    <ol>
+      <li><h3>Ouvrez l’app</h3><p>macOS refuse : cliquez sur Terminé.</p></li>
+      <li><h3>Allez dans Réglages Système</h3><p>Dans Confidentialité et sécurité, descendez jusqu’au message qui nomme Futile.</p></li>
+      <li><h3>Cliquez sur Ouvrir quand même</h3><p>Seulement si vous avez téléchargé l’app depuis cette page. Ensuite, elle s’ouvre normalement.</p></li>
+    </ol>
+  </section>
+
+  <section class="deux filet" id="cafe">
+    <h2>Un café, tout aussi indispensable</h2>
+    <div>
+      <p>Futile est gratuite. Si elle vous a fait sourire, vous pouvez offrir un café à SKStudio. Lui, au moins, sert à quelque chose.</p>
+      <a class="bouton" href="https://www.buymeacoffee.com/navchr" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 2.5c-.6.8-.6 1.7 0 2.5M12 2.5c-.6.8-.6 1.7 0 2.5"/></svg>Offrir un café</a>
+    </div>
+  </section>
+</div>
+</main>
+
+<footer><div class="cadre">
+  <span>© 2026 SKStudio</span>
+  <a href="https://github.com/skidtek/futile/issues">Signaler un problème</a>
+  <a href="https://skidtek.github.io/never-too-fill/">Never Too Fill, l’app utile</a>
+  <a href="https://skidtek.github.io/NFTB/">NFTB</a>
+</div></footer>
+
+<script>
+// Le dossier à personnaliser
+const COULEURS = [['rose','#ff5c8a'],['orange','#ff8a1f'],['jaune','#ffcc2e'],['vert','#43b85c'],['menthe','#3ccbb4'],['bleu','#2f7bf6'],['violet','#8a5cf0']];
+const MOTIFS = [['une licorne','🦄'],['une pizza','🍕'],['une fusée','🚀'],['une manette','🎮'],['un fantôme','👻'],['un sapin','🎄'],['un arc-en-ciel','🌈']];
+const $ = id => document.getElementById(id);
+const choix = (zone, nom, liste, rendu) => liste.forEach(([texte, valeur], i) => {
+  const l = document.createElement('label'), e = document.createElement('input');
+  Object.assign(e, { type: 'radio', name: nom, value: i, checked: i === 0 });
+  e.setAttribute('aria-label', texte);
+  l.append(e); rendu(l, valeur); l.title = texte; zone.append(l);
+});
+choix($('couleurs'), 'couleur', COULEURS, (l, v) => { l.className = 'teinte'; l.style.setProperty('--c', v); });
+choix($('motifs'), 'motif', MOTIFS, (l, v) => l.append(v));
+// Chaque dossier : nom, couleur, emoji
+const dossiers = [['Factures', 0, 0], ['Vacances', 4, 1], ['Projets', 6, 2], ['Jeux', 2, 3], ['À trier', 1, 4], ['Photos', 3, 5]].map(([nom, c, m]) => {
+  const b = document.createElement('button'); b.type = 'button';
+  b.innerHTML = `<svg viewBox="180 300 664 520" aria-hidden="true"><use href="#d" x="180" y="300" width="664" height="520"/><text x="512" y="618" text-anchor="middle" dominant-baseline="central" font-size="230"></text></svg><span>${nom}</span>`;
+  $('bureau').append(b);
+  const d = { nom, c, m, b }; b.addEventListener('click', () => choisir(d)); return d;
+});
+let courant;
+function peindre(d) {
+  d.b.querySelector('svg').style.color = COULEURS[d.c][1]; d.b.querySelector('text').textContent = MOTIFS[d.m][1];
+  d.b.setAttribute('aria-label', `${d.nom} : dossier ${COULEURS[d.c][0]} avec ${MOTIFS[d.m][0]}`);
+  d.b.setAttribute('aria-pressed', d === courant);
+}
+function choisir(d) {
+  courant = d; dossiers.forEach(peindre);
+  $('jour').style.setProperty('--teinte', COULEURS[d.c][1]);
+  document.querySelectorAll('[name=couleur]')[d.c].checked = document.querySelectorAll('[name=motif]')[d.m].checked = true;
+}
+$('couleurs').addEventListener('change', e => { courant.c = +e.target.value; choisir(courant); });
+$('motifs').addEventListener('change', e => { courant.m = +e.target.value; choisir(courant); });
+choisir(dossiers[0]);
+
+// La neige : les mêmes règles que dans l'app (Drift, Overhang, ShakeDetector)
+const nuit = $('nuit'), toile = $('neige'), ctx = toile.getContext('2d'), fenetre = $('fenetre'), titre = $('titre');
+const calme = matchMedia('(prefers-reduced-motion: reduce)');
+const PAS = 6, LIMITE = 34, hasard = (a, b) => a + Math.random() * (b - a);
+let L = 0, H = 0, flocons = [], tas = [], coulures = [], marche = !calme.matches, visible = true, avant = 0, reste = 0, dx = 0, dy = 0;
+const place = () => { const f = fenetre.getBoundingClientRect(), n = nuit.getBoundingClientRect(); return { x: f.left - n.left, y: f.top - n.top + 3, l: f.width }; };
+const plafond = i => LIMITE * (.8 + .12 * Math.sin(i * .19) + .08 * Math.sin(i * .47 + 1)) * Math.min(1, Math.sqrt(Math.min(i, tas.length - 1 - i) * PAS / 24));
+
+function mesurer() {
+  const e = Math.min(devicePixelRatio || 1, 2), n = nuit.getBoundingClientRect();
+  L = n.width; H = n.height; toile.width = L * e; toile.height = H * e; ctx.setTransform(e, 0, 0, e, 0, 0);
+  const l = place().l, nombre = Math.floor((l + 12) / PAS) + 1;
+  if (nombre !== tas.length) {
+    tas = Array(nombre).fill(0);
+    tas = tas.map((_, i) => plafond(i) * (.72 + .22 * Math.sin(i * .33)));   // déjà enneigée à l'arrivée
+    coulures = [[.5, 6.5, 25], [l - 3, 9, 22]];
+    for (let x = 100; x < l - 60;) {
+      const d = hasard(28, 48); if (x + 2 * d > l - 20) break;
+      coulures.push([x + d, d, hasard(15, 23)]); x += 2 * d;
+      if (x + 40 < l - 20) { coulures.push([x + 10, 17, hasard(9, 14)]); x += 27; }
+      x += hasard(30, 90);
+    }
+  }
+  if (!marche) dessiner();
+}
+function tasser() {
+  for (let i = 0; i < tas.length - 1; i++) {
+    const e = Math.abs(tas[i] - tas[i + 1]) - PAS * .6; if (e <= 0) continue;
+    const [h, b] = tas[i] > tas[i + 1] ? [i, i + 1] : [i + 1, i]; tas[h] -= e / 2; tas[b] = Math.min(tas[b] + e / 2, plafond(b));
+  }
+}
+function deposer(x, aire) {
+  const c = Math.round((x + 6) / PAS);
+  [.1, .22, .36, .22, .1].forEach((p, k) => { const i = c + k - 2; if (i >= 0 && i < tas.length) tas[i] = Math.min(tas[i] + aire * p / PAS, plafond(i)); });
+  tasser();
+}
+function lacher(part, vx = 0) {
+  const p = place();
+  for (let i = 0; i < tas.length; i += 2) {
+    if (part < 1 && Math.random() > part) continue;
+    const h = Math.max(tas[i], tas[i + 1] || 0); tas[i] = 0; if (i + 1 < tas.length) tas[i + 1] = 0;
+    if (h > .8 && marche) for (let k = 0; k < 1 + h / 12; k++)
+      flocons.push({ x: p.x + i * PAS - 6, y: p.y - hasard(0, h), vx: vx * .4 + hasard(-130, 130), vy: hasard(-280, -40), t: hasard(6, 9 + h * .3), a: 1, paquet: true, vu: true });
+  }
+  for (let k = 0; k < 4; k++) tasser();
+  if (!marche) dessiner();
+}
+function avancer(dt) {
+  reste += L / 1000 * 24 * dt;
+  while (reste > 1) {
+    reste--; const r = Math.random(), [t, v, a] = r < .5 ? [5, 42, .75] : r < .85 ? [9, 64, .9] : [15, 92, 1], etoile = t === 15 && Math.random() < .6;
+    flocons.push({ x: hasard(-20, L + 20), y: -14, vx: 0, vy: v * hasard(.75, 1.25), t: etoile ? hasard(13, 21) : t * hasard(.7, 1.3), a, etoile, phase: hasard(0, 6.28), angle: hasard(0, 1), tour: hasard(-.8, .8) });
+  }
+  const p = place();
+  flocons = flocons.filter(f => {
+    const y = f.y;
+    if (f.paquet) { f.vy = Math.min(f.vy + 1100 * dt, 900); f.vx *= 1 - 1.2 * dt; f.x += f.vx * dt; }
+    else { f.x += Math.sin(avant / 770 + f.phase) * 10 * dt; f.angle += f.tour * dt; }
+    f.y += f.vy * dt;
+    const x = f.x - p.x;
+    if (!f.vu && x > 0 && x < p.l) {
+      const s = p.y - (tas[Math.round((x + 6) / PAS)] || 0);
+      if (f.y >= s && y <= s + 6) { if (Math.random() < .5) { deposer(x, f.t * f.t * 1.1); return false; } f.vu = true; }
+    }
+    return f.y < H + 20;
+  });
+}
+function contour(p, part) {
+  const moyenne = tas.map((_, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 5); k <= Math.min(tas.length - 1, i + 5); k++) { s += tas[k]; n++; } return s / n; });
+  const haut = tas.map((h, i) => [p.x - 6 + i * PAS, p.y - h]), bas = [];
+  for (let x = (tas.length - 1) * PAS - 6; x >= -6; x -= 2) {
+    const c = (x + 6) / PAS, i = Math.floor(c), m = moyenne[i] + ((moyenne[i + 1] ?? moyenne[i]) - moyenne[i]) * (c - i);
+    let d = x > 0 && x < p.l ? 4 : 0;
+    for (const [centre, demi, long] of coulures) { const t = (x - centre) / demi; if (Math.abs(t) < 1) d = Math.max(d, long * Math.sqrt(1 - t * t)); }
+    bas.push([p.x + x, p.y + d * Math.min(1, m / (LIMITE * .5)) * part]);
+  }
+  ctx.beginPath(); ctx.moveTo(...haut[0]);
+  for (const q of [haut, bas]) { for (let i = 0; i < q.length - 1; i++) ctx.quadraticCurveTo(q[i][0], q[i][1], (q[i][0] + q[i + 1][0]) / 2, (q[i][1] + q[i + 1][1]) / 2); ctx.lineTo(...q[q.length - 1]); }
+  ctx.closePath();
+}
+const AMPOULES = ['#ff4540', '#ffc233', '#45cc6b', '#4599ff', '#f26bd9'];
+function guirlande(p) {
+  const debut = 86, l = p.l - debut - 20, n = Math.max(1, Math.round(l / 130)), e = l / n, fil = x => { const t = (x / e % 1) * 2 - 1; return p.y - 2 + 8 * (1 - t * t); };
+  ctx.beginPath(); for (let x = 0; x <= l; x += 4) ctx.lineTo(p.x + debut + x, fil(x));
+  ctx.strokeStyle = '#1d4a30'; ctx.lineWidth = 1.5; ctx.stroke();
+  for (let i = 0; i < n * 4; i++) {
+    const x = (i + .5) * e / 4, X = p.x + debut + x, Y = fil(x) + 2.5, c = AMPOULES[i % 5];
+    ctx.globalAlpha = marche ? .8 + .2 * Math.sin(avant / 420 + i % 5 * 1.3) : 1;
+    ctx.fillStyle = ctx.shadowColor = c; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.moveTo(X - 1.6, Y); ctx.bezierCurveTo(X - 6, Y + 5, X - 3, Y + 11, X, Y + 12); ctx.bezierCurveTo(X + 3, Y + 11, X + 6, Y + 5, X + 1.6, Y); ctx.fill();
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1; ctx.fillStyle = '#1d4a30'; ctx.fillRect(X - 2, Y - 3.5, 4, 4);
+  }
+}
+function dessiner() {
+  ctx.clearRect(0, 0, L, H);
+  const p = place();
+  if (tas.some(h => h > .3)) {
+    ctx.save(); ctx.translate(0, 3); contour(p, 1); ctx.fillStyle = '#0d1f4033'; ctx.fill(); ctx.restore();
+    contour(p, 1); ctx.fillStyle = '#add9f7'; ctx.fill();
+    contour(p, .68); ctx.fillStyle = '#f0faff'; ctx.fill();
+  }
+  guirlande(p);
+  ctx.lineCap = 'round'; ctx.strokeStyle = '#c2e6ff'; ctx.fillStyle = '#dcefff';
+  for (const f of flocons) {
+    ctx.globalAlpha = f.a; ctx.beginPath();
+    if (f.etoile) {
+      ctx.lineWidth = f.t * .15;
+      for (let k = 0; k < 3; k++) { const a = f.angle + k * Math.PI / 3, c = Math.cos(a) * f.t * .39, s = Math.sin(a) * f.t * .39; ctx.moveTo(f.x - c, f.y - s); ctx.lineTo(f.x + c, f.y + s); }
+      ctx.stroke();
+    } else { ctx.arc(f.x, f.y, f.t * .36, 0, 6.3); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+}
+let boucle = 0;
+function image(t) {
+  boucle = 0; if (!marche || !visible) return;
+  avancer(Math.min((t - avant) / 1000, .05)); avant = t; dessiner(); relancer();
+}
+const relancer = () => { if (!boucle && marche && visible) boucle = requestAnimationFrame(image); };
+
+// Secouer : des allers-retours francs et rapprochés
+let prise = null, sens = 0, extreme = 0, retours = [], vitesse = 0;
+titre.addEventListener('pointerdown', e => { titre.setPointerCapture(e.pointerId); prise = { x: e.clientX - dx, y: e.clientY - dy, avant: e.clientX }; sens = 0; extreme = e.clientX; retours = []; });
+titre.addEventListener('pointermove', e => {
+  if (!prise) return;
+  const n = nuit.getBoundingClientRect(), f = fenetre.getBoundingClientRect(), borne = (v, a, b) => Math.min(Math.max(v, a), b);
+  dx = borne(e.clientX - prise.x, n.left - (f.left - dx) - f.width * .4, n.right - (f.right - dx) + f.width * .4);
+  dy = borne(e.clientY - prise.y, n.top - (f.top - dy) + 90, n.bottom - (f.bottom - dy) - 10);
+  fenetre.style.transform = `translate(${dx}px, ${dy}px)`;
+  vitesse = (e.clientX - prise.avant) * 60; prise.avant = e.clientX;
+  const d = e.clientX - extreme;
+  if (!sens) { if (Math.abs(d) >= 18) { sens = Math.sign(d); extreme = e.clientX; } }
+  else if (d * sens > 0) extreme = e.clientX;
+  else if (Math.abs(d) >= 18) {
+    sens = -sens; extreme = e.clientX; retours = retours.filter(t => e.timeStamp - t < 1000).concat(e.timeStamp);
+    const part = [0, 0, .4, .7][retours.length] ?? 1; if (part) lacher(part, Math.max(-1100, Math.min(1100, vitesse)));
+  }
+  if (!marche) dessiner();
+});
+for (const fin of ['pointerup', 'pointercancel']) titre.addEventListener(fin, () => prise = null);
+$('deneiger').addEventListener('click', () => lacher(1));
+
+const pause = $('pause'), libeller = () => { pause.textContent = marche ? 'Arrêter la neige' : 'Faire neiger'; };
+pause.addEventListener('click', () => { marche = !marche; if (!marche) flocons = []; avant = performance.now(); libeller(); dessiner(); relancer(); });
+calme.addEventListener('change', () => { marche = !calme.matches; if (!marche) flocons = []; libeller(); dessiner(); relancer(); });
+new IntersectionObserver(([e]) => { visible = e.isIntersecting; avant = performance.now(); relancer(); }).observe(nuit);
+new ResizeObserver(mesurer).observe(nuit);
+libeller(); mesurer(); dessiner(); relancer();
+</script>
+</body>
+</html>
