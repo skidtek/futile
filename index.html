@@ -50,7 +50,7 @@ html:not([data-etat="apercu"]) .si-apercu { display: none; }
 /* L'accueil prend la teinte du dossier choisi */
 .jour { --teinte: #ff5c8a; background: linear-gradient(color-mix(in srgb, var(--teinte) 30%, var(--sol)), var(--sol)); }
 /* La nuit : la section des effets */
-.nuit { position: relative; color: #fff; background: linear-gradient(var(--nuit), var(--ciel) 88%); overflow: clip; }
+.nuit { position: relative; color: #fff; background: linear-gradient(var(--nuit), var(--ciel) 88%); overflow: clip; touch-action: pan-y pinch-zoom; }
 .nuit :focus-visible { outline-color: #ffd23f; }
 .nuit > .cadre { position: relative; }
 .relief { position: absolute; inset: auto 0 -1px; width: 100%; height: clamp(110px, 17vw, 230px); display: block; }
@@ -200,7 +200,7 @@ footer .cadre > :first-child { margin-right: auto; }
   <div class="cadre tempete" id="effets">
     <div>
       <h2 id="titre-effets">Et quand les dossiers sont faits, il neige</h2>
-      <p>La neige s’accumule sur vos fenêtres, avec une guirlande si vous voulez, et finit par tomber toute seule quand il y en a trop. Pressé ? Secouez : attrapez celle-ci par son titre.</p>
+      <p>La neige s’accumule sur vos fenêtres, avec une guirlande si vous voulez, et finit par tomber toute seule quand il y en a trop. Pressé ? Secouez celle-ci en l’attrapant par son titre. Ou passez le curseur dans la neige : elle s’enroule en boule, qu’il ne reste qu’à pousser dans le vide.</p>
       <p>C’est le premier effet de Futile. D’autres suivront, tout aussi dispensables.</p>
       <div class="boutons"><button type="button" id="deneiger">Déneiger</button><button type="button" id="pause">Arrêter la neige</button></div>
     </div>
@@ -307,16 +307,16 @@ $('couleurs').addEventListener('change', e => { courant.c = +e.target.value; cho
 $('motifs').addEventListener('change', e => { courant.m = +e.target.value; choisir(courant); });
 choisir(dossiers[0]);
 
-// La neige : les mêmes règles que dans l'app (Drift, Overhang, ShakeDetector)
+// La neige : les mêmes règles que dans l'app (Drift, Overhang, ShakeDetector, Snowballs)
 const nuit = $('nuit'), toile = $('neige'), ctx = toile.getContext('2d'), fenetre = $('fenetre'), titre = $('titre');
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
 const PAS = 6, LIMITE = 34, hasard = (a, b) => a + Math.random() * (b - a);
-let L = 0, H = 0, flocons = [], tas = [], coulures = [], marche = !calme.matches, visible = true, avant = 0, reste = 0, dx = 0, dy = 0;
+let L = 0, H = 0, E = 1, flocons = [], boules = [], tas = [], coulures = [], marche = !calme.matches, visible = true, avant = 0, reste = 0, dx = 0, dy = 0;
 const place = () => { const f = fenetre.getBoundingClientRect(), n = nuit.getBoundingClientRect(); return { x: f.left - n.left, y: f.top - n.top + 3, l: f.width }; };
 const plafond = i => LIMITE * (.8 + .12 * Math.sin(i * .19) + .08 * Math.sin(i * .47 + 1)) * Math.min(1, Math.sqrt(Math.min(i, tas.length - 1 - i) * PAS / 24));
 
 function mesurer() {
-  const e = Math.min(devicePixelRatio || 1, 2), n = nuit.getBoundingClientRect();
+  const e = E = Math.min(devicePixelRatio || 1, 2), n = nuit.getBoundingClientRect();
   L = n.width; H = n.height; toile.width = L * e; toile.height = H * e; ctx.setTransform(e, 0, 0, e, 0, 0);
   const l = place().l, nombre = Math.floor((l + 12) / PAS) + 1;
   if (nombre !== tas.length) {
@@ -330,6 +330,7 @@ function mesurer() {
       x += hasard(30, 90);
     }
   }
+  preparer(l);
   if (!marche) dessiner();
 }
 function tasser() {
@@ -341,7 +342,7 @@ function tasser() {
 function deposer(x, aire) {
   const c = Math.round((x + 6) / PAS);
   [.1, .22, .36, .22, .1].forEach((p, k) => { const i = c + k - 2; if (i >= 0 && i < tas.length) tas[i] = Math.min(tas[i] + aire * p / PAS, plafond(i)); });
-  tasser();
+  tasser(); sale = true;
 }
 function lacher(part, vx = 0) {
   const p = place();
@@ -349,44 +350,205 @@ function lacher(part, vx = 0) {
     if (part < 1 && Math.random() > part) continue;
     const h = Math.max(tas[i], tas[i + 1] || 0); tas[i] = 0; if (i + 1 < tas.length) tas[i + 1] = 0;
     if (h > .8 && marche) for (let k = 0; k < 1 + h / 12; k++)
-      flocons.push({ x: p.x + i * PAS - 6, y: p.y - hasard(0, h), vx: vx * .4 + hasard(-130, 130), vy: hasard(-280, -40), t: hasard(6, 9 + h * .3), a: 1, paquet: true, vu: true });
+      flocons.push({ x: p.x + i * PAS - 6, y: p.y - hasard(0, h), vx: vx * .4 + hasard(-130, 130), vy: hasard(-280, -40), t: hasard(6, 9 + h * .3), a: 1, paquet: true, vu: true, angle: hasard(0, 6), tour: hasard(-5, 5) }, grain(p.x + i * PAS - 6, p.y - h, vx * .3, -60));
   }
   for (let k = 0; k < 4; k++) tasser();
+  sale = true;
+  for (const b of boules) if (b.posee && part > .5) { b.posee = false; b.vx = vx * .4 + hasard(-90, 90); b.vy = -160; }
   if (!marche) dessiner();
 }
 function avancer(dt) {
-  reste += L / 1000 * 24 * dt;
+  reste += L / 1000 * 36 * dt;
   while (reste > 1) {
-    reste--; const r = Math.random(), [t, v, a] = r < .5 ? [5, 42, .75] : r < .85 ? [9, 64, .9] : [15, 92, 1], etoile = t === 15 && Math.random() < .6;
-    flocons.push({ x: hasard(-20, L + 20), y: -14, vx: 0, vy: v * hasard(.75, 1.25), t: etoile ? hasard(13, 21) : t * hasard(.7, 1.3), a, etoile, phase: hasard(0, 6.28), angle: hasard(0, 1), tour: hasard(-.8, .8) });
+    reste--; const d = Math.random() ** 1.7, etoile = d > .72 && Math.random() < .45;
+    flocons.push({ x: hasard(-20, L + 20), y: -14, vx: 0, vy: (34 + 62 * d) * hasard(.8, 1.2), t: etoile ? hasard(13, 20) : 2.8 + 9.5 * d, a: .65 + .35 * d, etoile, phase: hasard(0, 6.28), angle: hasard(0, 1), tour: hasard(-.8, .8), sx: 0, sy: 0 });
   }
+  const vent = souffler(dt);
+  rouler(dt);
   const p = place();
   flocons = flocons.filter(f => {
     const y = f.y;
     if (f.paquet) { f.vy = Math.min(f.vy + 1100 * dt, 900); f.vx *= 1 - 1.2 * dt; f.x += f.vx * dt; }
-    else { f.x += Math.sin(avant / 770 + f.phase) * 10 * dt; f.angle += f.tour * dt; }
+    else if (f.vie) { f.vie -= dt; if (f.vie <= 0) return false; f.vy += (260 - f.vy * 2.6) * dt; f.vx *= 1 - 2.6 * dt; f.x += f.vx * dt; }
+    else {
+      if (vent) {
+        const q = ((f.x - vent.x) ** 2 + (f.y - vent.y) ** 2) / 12100;
+        if (q < 1) { const k = (1 - q) * Math.min(1, dt * 9); f.sx += (vent.vx * .4 - f.sx) * k; f.sy += (vent.vy * .4 - f.sy) * k; }
+      }
+      const calmer = Math.exp(-1.8 * dt); f.sx *= calmer; f.sy *= calmer;
+      f.x += (Math.sin(avant / 770 + f.phase) * 10 + f.sx) * dt; f.y += f.sy * dt;
+    }
+    if (f.tour) f.angle += f.tour * dt;
     f.y += f.vy * dt;
     const x = f.x - p.x;
     if (!f.vu && x > 0 && x < p.l) {
       const s = p.y - (tas[Math.round((x + 6) / PAS)] || 0);
-      if (f.y >= s && y <= s + 6) { if (Math.random() < .5) { deposer(x, f.t * f.t * 1.1); return false; } f.vu = true; }
+      if (f.y >= s && y <= s + 6) { if (f.vie || Math.random() < .5) { deposer(x, f.t * f.t * (f.vie ? .6 : 1.1)); return false; } f.vu = true; }
     }
     return f.y < H + 20;
   });
 }
-function contour(p, part) {
-  const moyenne = tas.map((_, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 5); k <= Math.min(tas.length - 1, i + 5); k++) { s += tas[k]; n++; } return s / n; });
-  const haut = tas.map((h, i) => [p.x - 6 + i * PAS, p.y - h]), bas = [];
-  for (let x = (tas.length - 1) * PAS - 6; x >= -6; x -= 2) {
-    const c = (x + 6) / PAS, i = Math.floor(c), m = moyenne[i] + ((moyenne[i + 1] ?? moyenne[i]) - moyenne[i]) * (c - i);
-    let d = x > 0 && x < p.l ? 4 : 0;
-    for (const [centre, demi, long] of coulures) { const t = (x - centre) / demi; if (Math.abs(t) < 1) d = Math.max(d, long * Math.sqrt(1 - t * t)); }
-    bas.push([p.x + x, p.y + d * Math.min(1, m / (LIMITE * .5)) * part]);
+
+// La poudreuse : un grain fixe, de la taille d'un pixel, dentelle les bords et ombre la neige point par point
+const poudre = document.createElement('canvas'), pctx = poudre.getContext('2d');
+const HAUT = LIMITE + 7, BAS = 36, CLAIR = [251, 254, 255], FROID = [179, 212, 242], ENCRE = [120, 163, 212];
+let champ = null, sale = true, peinte = 0;
+const lisse = t => t * t * (3 - 2 * t), seuil = (a, b, v) => lisse(Math.min(1, Math.max(0, (v - a) / (b - a))));
+function bruit(l, h, pas) {   // bruit doux, une bosse tous les `pas` pixels
+  const W = Math.ceil(l / pas) + 2, g = Float32Array.from({ length: W * (Math.ceil(h / pas) + 2) }, Math.random), r = new Float32Array(l * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) {
+    const i = Math.floor(x / pas), j = Math.floor(y / pas), u = lisse(x / pas - i), v = lisse(y / pas - j), k = j * W + i;
+    r[y * l + x] = (g[k] * (1 - u) + g[k + 1] * u) * (1 - v) + (g[k + W] * (1 - u) + g[k + W + 1] * u) * v;
   }
-  ctx.beginPath(); ctx.moveTo(...haut[0]);
-  for (const q of [haut, bas]) { for (let i = 0; i < q.length - 1; i++) ctx.quadraticCurveTo(q[i][0], q[i][1], (q[i][0] + q[i + 1][0]) / 2, (q[i][1] + q[i + 1][1]) / 2); ctx.lineTo(...q[q.length - 1]); }
-  ctx.closePath();
+  return r;
 }
+function preparer(l) {
+  const w = Math.ceil((l + 16) * E), h = Math.ceil((HAUT + BAS) * E); sale = true;
+  if (champ && champ.w === w && champ.e === E) return;
+  poudre.width = w; poudre.height = h;
+  const fond = new Float32Array(w);
+  for (let i = 0; i < w; i++) {
+    const x = i / E - 8; let d = x > 0 && x < l ? 4 : 0;
+    for (const [centre, demi, long] of coulures) { const t = (x - centre) / demi; if (Math.abs(t) < 1) d = Math.max(d, long * Math.sqrt(1 - t * t)); }
+    fond[i] = d;
+  }
+  champ = { w, h, e: E, fond, fin: Float32Array.from({ length: w * h }, Math.random), bosses: bruit(w, h, 2.2 * E), large: bruit(w, h, 3.3 * E), image: pctx.createImageData(w, h) };
+  boule = null;
+}
+function teinter(d, o, lumiere, fin, large, alpha) {
+  const l = Math.min(1, Math.max(0, lumiere + (large - .5) * .22)), m = seuil(0, .85, l), q = fin < (1 - l) * .42 ? .34 : 0;
+  for (let c = 0; c < 3; c++) d[o + c] = (FROID[c] + (CLAIR[c] - FROID[c]) * m) * (1 - q) + ENCRE[c] * q;
+  d[o + 3] = alpha * 255;
+}
+function peindrePoudre() {
+  sale = false; peinte = avant;
+  const { w, h, fond, fin, bosses, large, image } = champ, d = image.data, n = tas.length, v = i => tas[Math.min(n - 1, Math.max(0, i))];
+  const moyenne = tas.map((_, i) => { let t = 0, c = 0; for (let k = Math.max(0, i - 5); k <= Math.min(n - 1, i + 5); k++) { t += tas[k]; c++; } return t / c; });
+  const hauts = new Float32Array(w), bas = new Float32Array(w);
+  for (let x = 0; x < w; x++) {
+    const c = (x / E - 2) / PAS; if (c < 0 || c > n - 1) continue;
+    const i = Math.floor(c), t = c - i, u = 1 - t;
+    hauts[x] = v(i - 1) * u * u * u / 6 + v(i) * (3 * t * t * t - 6 * t * t + 4) / 6 + v(i + 1) * (-3 * t * t * t + 3 * t * t + 3 * t + 1) / 6 + v(i + 2) * t * t * t / 6;
+    bas[x] = -fond[x] * Math.min(1, (moyenne[i] * u + (moyenne[i + 1] ?? moyenne[i]) * t) / (LIMITE * .5));
+  }
+  d.fill(0);
+  const cote = Math.round(3 * E);
+  for (let x = 0; x < w; x++) {
+    const haut = hauts[x], fondX = bas[x], la = seuil(.2, 1.2, haut); if (!la) continue;
+    const pente = (hauts[Math.min(w - 1, x + cote)] - hauts[Math.max(0, x - cote)]) * .045, epais = Math.max(haut - fondX, 1);
+    const y0 = Math.max(0, Math.floor((HAUT - haut - 5) * E)), y1 = Math.min(h, Math.ceil((HAUT - fondX + 6) * E));
+    for (let y = y0; y < y1; y++) {
+      const k = y * w + x, z = HAUT - (y + .5) / E, f = fin[k], b = bosses[k] - .5, dessus = haut + b * 2.2 - z, dessous = z - fondX + b * .8;
+      let a = seuil(-.9, .9, dessus + (f - .5) * 2.6) * seuil(-.6, .6, dessous + (f - .5) * .8);
+      if (dessus < 0 && dessus > -3.5 && f > .95) a = Math.max(a, .75);
+      a *= la;
+      if (a > .02) teinter(d, k * 4, .92 + pente - .62 * Math.min(1, Math.max(0, dessus / epais)) ** 1.6 - .32 * (1 - seuil(0, 1.6, dessus)) - .35 * (1 - seuil(0, 3, dessous)), f, large[k], a);
+      const ombre = z < fondX + 1 ? .2 * la * seuil(-5, 0, dessous) * (1 - a) : 0;
+      if (ombre > .01) { const o = k * 4, t = a + ombre; [13, 31, 64].forEach((c, i) => d[o + i] = (d[o + i] * a + c * ombre) / t); d[o + 3] = t * 255; }
+    }
+  }
+  pctx.putImageData(image, 0, 0);
+}
+
+// Les boules : le curseur creuse, enroule, pousse ; passé le bord, elles tombent et éclatent
+const SERRE = .55, RAYON = 34, rayon = b => Math.sqrt(b.neige * SERRE / Math.PI), contenu = r => r * r * Math.PI / SERRE;
+let souris = null, dernier = null, elan = 0, boule = null;
+const grain = (x, y, vx, vy) => ({ x, y, vx: vx + hasard(-60, 60), vy: vy + hasard(-60, 60), t: hasard(1.4, 4), a: .95, vie: hasard(.6, 1.8) });
+const poudrer = (n, x, y, vx, vy, large) => { for (let k = 0; k < n; k++) flocons.push(grain(x + hasard(-large, large), y - hasard(0, large), vx, vy)); };
+function creuser(gauche, droite, garder) {
+  const a = Math.max(0, Math.round((gauche + 6) / PAS)), b = Math.min(tas.length - 1, Math.round((droite + 6) / PAS)); let pris = 0; garder = Math.max(0, garder);
+  for (let i = a; i <= b; i++) if (tas[i] > garder) { pris += (tas[i] - garder) * PAS; tas[i] = garder; }
+  if (pris) { tasser(); tasser(); sale = true; }
+  return pris;
+}
+function souffler(dt) {
+  if (!souris || !dernier || !dt || (souris.x === dernier.x && souris.y === dernier.y)) return null;
+  const borne = v => Math.max(-900, Math.min(900, v / dt));
+  return { x: souris.x, y: souris.y, vx: borne(souris.x - dernier.x), vy: borne(souris.y - dernier.y) };
+}
+function chasser(p, dt) {
+  const ddx = souris.x - dernier.x, ddy = souris.y - dernier.y, sens = Math.sign(ddx);
+  elan += (ddx / dt - elan) * .5;
+  if (Math.abs(ddx) < .3 || Math.hypot(ddx, ddy) > 400) return;
+  const pousse = Math.min(1300, Math.max(30, Math.abs(elan)));
+  for (const b of boules) {
+    const r = rayon(b), dedans = r - (b.x - souris.x) * sens;
+    if (b.posee && Math.abs(souris.y - b.y) < r + 10 && (b.x - dernier.x) * sens > 0 && dedans > 0) { b.vx = Math.max(b.vx * sens, pousse + dedans * 6) * sens; b.repos = 0; }
+  }
+  if (souris.y > p.y + 12) return;
+  const x = souris.x - p.x, a = Math.max(-6, Math.min(x, dernier.x - p.x) - 5), z = Math.min(p.l + 6, Math.max(x, dernier.x - p.x) + 5); if (a >= z) return;
+  const surface = p.y - (tas[Math.round((x + 6) / PAS)] || 0), pris = creuser(a, z, p.y - souris.y - 4); if (pris <= 1) return;
+  poudrer(Math.min(6, 1 + pris / 30), souris.x, surface, sens * pousse * .35, -70, 6);
+  if (Math.abs(ddx) <= Math.abs(ddy)) return;
+  const b = boules.find(b => { const e = (b.x - souris.x) * sens, r = rayon(b); return b.posee && e >= -r && e <= r + 30; });
+  if (b) { b.neige = Math.min(b.neige + pris * .8, contenu(RAYON)); b.repos = 0; }
+  else if (boules.length < 8) { const neige = Math.min(Math.max(pris * .8, contenu(2.5)), contenu(RAYON)); boules.push({ x: souris.x + sens * 6, y: surface - rayon({ neige }), vx: sens * pousse, vy: 0, neige, angle: 0, posee: true, repos: 0 }); }
+}
+function rouler(dt) {
+  const p = place();
+  if (souris && dernier && dt && !prise) chasser(p, dt); else elan = 0;
+  dernier = souris && { ...souris };
+  boules = boules.filter(b => {
+    let r = rayon(b);
+    if (b.posee) {
+      b.x += p.x - (b.px ?? p.x); b.px = p.x;   // la boule suit sa fenêtre
+      const pas = b.vx * dt, x = (b.x += pas) - p.x; b.angle += pas / Math.max(r, 2); b.vx *= Math.exp(-1.1 * dt);
+      if (x < -3 || x > p.l + 3) { b.posee = false; b.vy = 0; b.vx = (x < 0 ? -1 : 1) * Math.max(Math.abs(b.vx), 45); return true; }
+      if (Math.abs(b.vx) > 15) {
+        b.repos = 0; const libre = contenu(RAYON) - b.neige;
+        if (libre > 1) { const pris = Math.min(libre, creuser(x - r * .6 - Math.abs(pas), x + r * .6 + Math.abs(pas), 5)); b.vx *= b.neige / (b.neige + pris * .5); b.neige += pris; }
+      } else {
+        b.vx = 0; b.repos += dt;
+        if (b.repos > (r < 5 ? 2 : 60)) { const perdu = Math.min(b.neige, Math.max(b.neige * .5, 40) * dt); b.neige -= perdu; deposer(x, perdu); if (rayon(b) < 1.2) return false; }
+      }
+      r = rayon(b);
+      b.y += (p.y - (tas[Math.round((x + 6) / PAS)] || 0) - r * .94 - b.y) * Math.min(1, dt * 18);
+      return true;
+    }
+    b.vy = Math.min(b.vy + 1100 * dt, 1100); b.x += b.vx * dt; b.y += b.vy * dt; b.angle += b.vx * dt / Math.max(r, 2);
+    const dedans = Math.min(Math.max(b.x, r), L - r); if (dedans !== b.x) { b.x = dedans; b.vx *= -.3; }
+    if (b.y + r < H) return true;
+    poudrer(Math.min(70, 10 + b.neige / 25), b.x, H - r * .6, b.vx * .4, -120, r);
+    if (r > 6) for (let k = 0; k < 3 + r / 6; k++) flocons.push({ x: b.x + hasard(-r, r) * .6, y: H - r, vx: b.vx * .4 + hasard(-170, 170), vy: hasard(-260, -60), t: r * hasard(.35, .7), a: 1, paquet: true, vu: true, angle: 0, tour: hasard(-6, 6) });
+    return false;
+  });
+  // Deux boules qui se touchent n'en font plus qu'une
+  for (let i = 0; i < boules.length; i++) for (let j = boules.length - 1; j > i; j--) {
+    const a = boules[i], b = boules[j];
+    if (a.posee && b.posee && Math.abs(a.x - b.x) < (rayon(a) + rayon(b)) * .8) {
+      const total = a.neige + b.neige, garde = a.neige > b.neige ? a : b;
+      garde.vx = (a.vx * a.neige + b.vx * b.neige) / total; garde.neige = Math.min(total, contenu(RAYON)); garde.repos = 0;
+      boules[i] = garde; boules.splice(j, 1);
+    }
+  }
+}
+// Vingt-quatre images d'un tour complet : la texture tourne, pas l'éclairage
+function sculpter() {
+  const c = Math.ceil(76 * E), m = c / 2, large = bruit(c, c, 4.5 * E), tour = Array.from({ length: 12 }, Math.random), texture = new Float32Array(c * c).map(Math.random);
+  return Array.from({ length: 24 }, (_, n) => {
+    const t = document.createElement('canvas'); t.width = t.height = c;
+    const g = t.getContext('2d'), im = g.createImageData(c, c), co = Math.cos(n * Math.PI / 12), si = Math.sin(n * Math.PI / 12);
+    for (let y = 0; y < c; y++) for (let x = 0; x < c; x++) {
+      const u = (x + .5 - m) / m, v = (y + .5 - m) / m, r = Math.hypot(u, v); if (r > 1) continue;
+      const a = u * co + v * si, b = v * co - u * si, k = ((Math.floor(m + b * m) + c) % c) * c + (Math.floor(m + a * m) + c) % c;
+      const q = (Math.atan2(b, a) / 6.2832 + 1) * 12 % 12, i = Math.floor(q), bosse = tour[i] + (tour[(i + 1) % 12] - tour[i]) * lisse(q - i);
+      const alpha = 1 - seuil(-1, 1, (r - .92 - (bosse - .5) * .08) * m / E + (texture[k] - .5) * 1.6); if (alpha < .02) continue;
+      const z = Math.sqrt(Math.max(0, 1 - r * r));
+      teinter(im.data, (y * c + x) * 4, .3 + .72 * Math.max(0, (-.45 * u - .75 * v + .6 * z) / 1.06) + (large[k] - .5) * .3, texture[k], .5, alpha);
+    }
+    g.putImageData(im, 0, 0); return t;
+  });
+}
+function dessinerBoule(x, y, r, angle) {
+  boule ??= sculpter();
+  const n = ((Math.round(angle * 12 / Math.PI) % 24) + 24) % 24, d = r * 2 / .92;
+  ctx.drawImage(boule[n], x - d / 2, y - d / 2, d, d);
+}
+const duvet = document.createElement('canvas'); duvet.width = duvet.height = 32;
+{ const g = duvet.getContext('2d'), d = g.createRadialGradient(16, 16, 3, 16, 16, 16); d.addColorStop(0, '#eaf5ff'); d.addColorStop(.5, '#d2e8fccc'); d.addColorStop(1, '#c4e0fb00'); g.fillStyle = d; g.fillRect(0, 0, 32, 32); }
+nuit.addEventListener('pointermove', e => { const n = nuit.getBoundingClientRect(); souris = { x: e.clientX - n.left, y: e.clientY - n.top }; });
+for (const fin of ['pointerleave', 'pointercancel', 'pointerup']) nuit.addEventListener(fin, e => { if (fin !== 'pointerup' || e.pointerType !== 'mouse') souris = dernier = null; });
+
 const AMPOULES = ['#ff4540', '#ffc233', '#45cc6b', '#4599ff', '#f26bd9'];
 function guirlande(p) {
   const debut = 86, l = p.l - debut - 20, n = Math.max(1, Math.round(l / 130)), e = l / n, fil = x => { const t = (x / e % 1) * 2 - 1; return p.y - 2 + 8 * (1 - t * t); };
@@ -404,19 +566,21 @@ function dessiner() {
   ctx.clearRect(0, 0, L, H);
   const p = place();
   if (tas.some(h => h > .3)) {
-    ctx.save(); ctx.translate(0, 3); contour(p, 1); ctx.fillStyle = '#0d1f4033'; ctx.fill(); ctx.restore();
-    contour(p, 1); ctx.fillStyle = '#add9f7'; ctx.fill();
-    contour(p, .68); ctx.fillStyle = '#f0faff'; ctx.fill();
+    if (sale && (avant - peinte > 70 || boules.length || !marche)) peindrePoudre();
+    ctx.drawImage(poudre, Math.round((p.x - 8) * E) / E, Math.round((p.y - HAUT) * E) / E, poudre.width / E, poudre.height / E);
   }
+  for (const b of boules) dessinerBoule(b.x, b.y, rayon(b), b.angle);
   guirlande(p);
-  ctx.lineCap = 'round'; ctx.strokeStyle = '#c2e6ff'; ctx.fillStyle = '#dcefff';
+  ctx.lineCap = 'round'; ctx.strokeStyle = '#c2e6ff';
   for (const f of flocons) {
-    ctx.globalAlpha = f.a; ctx.beginPath();
+    ctx.globalAlpha = f.vie ? f.a * Math.min(1, f.vie * 3) : f.a;
+    if (f.paquet) { dessinerBoule(f.x, f.y, f.t / 2, f.angle); continue; }
+    ctx.beginPath();
     if (f.etoile) {
       ctx.lineWidth = f.t * .15;
       for (let k = 0; k < 3; k++) { const a = f.angle + k * Math.PI / 3, c = Math.cos(a) * f.t * .39, s = Math.sin(a) * f.t * .39; ctx.moveTo(f.x - c, f.y - s); ctx.lineTo(f.x + c, f.y + s); }
       ctx.stroke();
-    } else { ctx.arc(f.x, f.y, f.t * .36, 0, 6.3); ctx.fill(); }
+    } else ctx.drawImage(duvet, f.x - f.t / 2, f.y - f.t / 2, f.t, f.t);
   }
   ctx.globalAlpha = 1;
 }
@@ -450,8 +614,8 @@ for (const fin of ['pointerup', 'pointercancel']) titre.addEventListener(fin, ()
 $('deneiger').addEventListener('click', () => lacher(1));
 
 const pause = $('pause'), libeller = () => { pause.textContent = marche ? 'Arrêter la neige' : 'Faire neiger'; };
-pause.addEventListener('click', () => { marche = !marche; if (!marche) flocons = []; avant = performance.now(); libeller(); dessiner(); relancer(); });
-calme.addEventListener('change', () => { marche = !calme.matches; if (!marche) flocons = []; libeller(); dessiner(); relancer(); });
+pause.addEventListener('click', () => { marche = !marche; if (!marche) flocons = [], boules = []; avant = performance.now(); libeller(); dessiner(); relancer(); });
+calme.addEventListener('change', () => { marche = !calme.matches; if (!marche) flocons = [], boules = []; libeller(); dessiner(); relancer(); });
 new IntersectionObserver(([e]) => { visible = e.isIntersecting; avant = performance.now(); relancer(); }).observe(nuit);
 new ResizeObserver(mesurer).observe(nuit);
 libeller(); mesurer(); dessiner(); relancer();
