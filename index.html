@@ -68,8 +68,14 @@ html:not([data-etat="apercu"]) .si-apercu { display: none; }
 .bouton:hover { background: var(--rose-survol); }
 .bouton svg { width: 22px; height: 22px; flex: none; }
 .bouton + small { display: block; margin-top: 12px; }
-.annonce { width: fit-content; margin-bottom: 26px; padding: 12px 18px; border-radius: 16px; background: var(--nuit); color: #fff; font-size: 1rem; }
-.annonce b { color: #ffd23f; }
+.annonce { position: relative; overflow: hidden; margin-bottom: 26px; padding: 18px 46% 18px 20px; border-radius: 18px; background: linear-gradient(#0b1233, #26356f); color: #fff; font-size: 1rem; line-height: 1.4; }
+.annonce[hidden] { display: none; }
+.annonce b { display: block; color: #ffd23f; }
+.annonce p { position: relative; }
+.annonce canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.annonce button { position: relative; font: inherit; font-size: .95rem; font-weight: 650; color: #fff; background: #ffffff1f; border: 1px solid #ffffff8c; border-radius: 999px; margin-top: 12px; padding: 7px 16px; cursor: pointer; }
+.annonce button:hover { background: #ffffff38; }
+.annonce :focus-visible { outline-color: #ffd23f; }
 small { font-size: .95rem; color: var(--douce); }
 .nuit small { color: #dbe6ff; }
 
@@ -161,7 +167,7 @@ footer .cadre > :first-child { margin-right: auto; }
   </header>
   <div class="cadre accueil" id="contenu">
     <div>
-      <p class="annonce" hidden><b class="reste"></b> Le 31 décembre à minuit, Futile tire un feu d’artifice sur votre écran.</p>
+      <div class="annonce" hidden><canvas aria-hidden="true"></canvas><p><b class="reste"></b> Le 31 décembre à minuit, le même en plein écran.</p><button type="button" aria-label="Encore un feu d’artifice">Encore</button></div>
       <h1>Totalement inutile, donc indispensable.</h1>
       <p>Futile donne à chaque dossier sa couleur et son emoji. Votre Mac n’en sera pas plus rapide. Vous, un peu plus joyeux.</p>
       <a class="bouton" href="https://github.com/skidtek/futile/releases/latest/download/Futile.dmg">Télécharger pour Mac</a>
@@ -235,7 +241,7 @@ footer .cadre > :first-child { margin-right: auto; }
 <div class="cadre">
   <section class="telecharger filet" id="telecharger">
     <div>
-      <p class="annonce" hidden><b>Nouveau, à installer avant le 31 décembre.</b> Un décompte de 10 à 0 en étincelles, puis un feu d’artifice à minuit pile. Laissez Futile ouvert, il s’occupe du reste.</p>
+      <div class="annonce" hidden><canvas aria-hidden="true"></canvas><p><b>À installer avant le 31 décembre</b> Un décompte de 10 à 0, puis un feu d’artifice à minuit pile. Laissez Futile ouvert, il s’occupe du reste.</p><button type="button" aria-label="Encore un feu d’artifice">Encore</button></div>
       <h2>Vous n’en avez pas besoin. Prenez-la quand même.</h2>
       <p>Ouvrez l’image disque, puis glissez Futile dans le dossier Applications.</p>
       <a class="bouton" href="https://github.com/skidtek/futile/releases/latest/download/Futile.dmg">Télécharger pour Mac</a>
@@ -277,11 +283,102 @@ footer .cadre > :first-child { margin-right: auto; }
 </div></footer>
 
 <script>
+// Le petit feu d'artifice de l'annonce : trois fusées, puis la nouvelle année, qui reste. Le bouton relance.
+function feu(annonce) {
+  const toile = annonce.querySelector('canvas'), c = toile.getContext('2d'), calme = matchMedia('(prefers-reduced-motion: reduce)');
+  const TEINTES = ['#ff5c5c', '#ffc93c', '#5fe08a', '#62b0ff', '#ff7ad9', '#b08cff', '#6fe9f5'];
+  const auHasard = (a, b) => a + Math.random() * (b - a);
+  let L = 0, H = 0, fusees = [], grains = [], file = [], attente = 0, avant = 0, image = 0, visible = false, vu = false;
+  const taille = () => {
+    const r = toile.getBoundingClientRect(), e = Math.min(2, devicePixelRatio);
+    [L, H] = [r.width, r.height];
+    [toile.width, toile.height] = [L * e, H * e];
+    c.setTransform(e, 0, 0, e, 0, 0);
+    if (calme.matches || (vu && !image && !file.length)) fige();
+  };
+  // Le nombre de l'année, en points
+  const points = () => {
+    const t = document.createElement('canvas'), x = t.getContext('2d', { willReadFrequently: true }), l = Math.round(L * .38), h = Math.round(l * .45), p = [];
+    [t.width, t.height] = [l, h];
+    x.font = `800 ${l * .42}px ui-rounded, -apple-system, system-ui, sans-serif`;
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('2027', l / 2, h / 2, l);
+    const d = x.getImageData(0, 0, l, h).data;
+    for (let j = 0; j < h; j += 3) for (let i = 0; i < l; i += 3) if (d[(j * l + i) * 4 + 3] > 128) p.push([L * .77 - l / 2 + i, H * .45 - h / 2 + j, TEINTES[Math.floor(i / l * 7)]]);
+    return p;
+  };
+  const eclate = (x, y, annee) => {
+    // Le premier éclat suivant fait retomber l'année
+    grains.forEach(g => { if (g.cx) { g.cx = 0; g.vx = auHasard(-50, 50); g.vy = auHasard(-60, 10); g.vie = g.age + auHasard(.6, 1.3); } });
+    if (annee) return points().forEach(([cx, cy, k]) => grains.push({ x, y, cx, cy, vx: 0, vy: 0, age: 0, vie: Infinity, k }));
+    const k = TEINTES[Math.floor(Math.random() * 7)], k2 = Math.random() < .4 ? '#ffe08a' : k, force = auHasard(1.3, 1.9) * Math.min(150, H);
+    for (let i = 0; i < 110; i++) {
+      const a = Math.random() * 6.283, v = force * Math.sqrt(auHasard(.1, 1));
+      grains.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0, vie: auHasard(1.1, 2.1), k: v < force * .55 ? k2 : k });
+    }
+  };
+  const dessine = () => {
+    c.clearRect(0, 0, L, H);
+    c.lineCap = 'round';
+    for (const g of grains) {
+      const force = Math.max(0, Math.min(1, (g.vie - g.age) * 1.6));
+      c.strokeStyle = g.k;
+      c.beginPath(); c.moveTo(g.x - g.vx * .1, g.y - g.vy * .1); c.lineTo(g.x, g.y + .01);
+      if (!g.cx) { c.globalAlpha = force * .22; c.lineWidth = 6; c.stroke(); }
+      c.globalAlpha = force; c.lineWidth = g.cx ? 2.2 : 1.8; c.stroke();
+    }
+    c.globalAlpha = 1; c.strokeStyle = '#fff3cf'; c.lineWidth = 2;
+    for (const f of fusees) { c.beginPath(); c.moveTo(f.x, f.y + 9); c.lineTo(f.x, f.y); c.stroke(); }
+  };
+  // Animations réduites : une image fixe, sans mouvement
+  const fige = () => {
+    if (!L) return;
+    cancelAnimationFrame(image); image = 0; fusees = []; file = [];
+    grains = points().map(([x, y, k]) => ({ x, y, cx: x, vx: 0, vy: 0, age: 0, vie: Infinity, k }));
+    dessine();
+  };
+  const anime = t => {
+    const d = Math.min(.04, (t - avant) / 1000 || 0);
+    avant = t; attente -= d;
+    // Une fusée toutes les 0,45 s au plus : jamais trois éclats par seconde
+    if (file.length && attente <= 0) {
+      const annee = file.shift() === 'annee', y = H * (annee ? .45 : auHasard(.22, .55));
+      fusees.push({ x: L * (annee ? .77 : auHasard(.62, .92)), y: H + 6, but: y, annee, v: (H - y) / .7 });
+      attente = file[0] === 'annee' ? 1.3 : auHasard(.5, .8);
+    }
+    fusees = fusees.filter(f => {
+      f.y -= f.v * d;
+      if (f.y > f.but) return true;
+      eclate(f.x, f.but, f.annee);
+    });
+    const frein = Math.exp(-2.4 * d), tire = 1 - Math.exp(-9 * d);
+    grains = grains.filter(g => {
+      g.age += d;
+      if (g.cx) { g.x += (g.cx - g.x) * tire; g.y += (g.cy - g.y) * tire; }
+      else { g.vx *= frein; g.vy = g.vy * frein + 60 * d; g.x += g.vx * d; g.y += g.vy * d; }
+      return g.age < g.vie;
+    });
+    dessine();
+    image = visible && (file.length || fusees.length || grains.some(g => !g.cx || g.age < 1)) ? requestAnimationFrame(anime) : 0;
+  };
+  const demarre = () => { if (!image && visible && !calme.matches) { avant = performance.now(); image = requestAnimationFrame(anime); } };
+  new ResizeObserver(taille).observe(annonce);
+  new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    if (visible && !vu) { vu = true; file = [1, 1, 1, 'annee']; }
+    demarre();
+  }, { threshold: .4 }).observe(annonce);
+  const bouton = annonce.querySelector('button');
+  const accorde = () => { bouton.hidden = calme.matches; if (calme.matches) fige(); };
+  calme.addEventListener('change', accorde); accorde();
+  bouton.addEventListener('click', () => { if (!file.length) file = [1, 1, 'annee']; demarre(); });
+}
+
 // L'annonce du Nouvel An disparaît d'elle-même le 1er janvier 2027
 const jours = Math.round((new Date(2026, 11, 31) - new Date().setHours(0, 0, 0, 0)) / 864e5);
 if (jours >= 0) {
   document.querySelector('.reste').textContent = jours > 1 ? `Plus que ${jours} jours.` : jours ? 'C’est demain.' : 'C’est ce soir.';
-  document.querySelectorAll('.annonce').forEach(a => a.hidden = false);
+  document.querySelectorAll('.annonce').forEach(a => { a.hidden = false; feu(a); });
 }
 
 // Le dossier à personnaliser
