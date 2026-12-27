@@ -68,6 +68,8 @@ html:not([data-etat="apercu"]) .si-apercu { display: none; }
 .bouton:hover { background: var(--rose-survol); }
 .bouton svg { width: 22px; height: 22px; flex: none; }
 .bouton + small { display: block; margin-top: 12px; }
+.annonce { width: fit-content; margin-bottom: 26px; padding: 12px 18px; border-radius: 16px; background: var(--nuit); color: #fff; font-size: 1rem; }
+.annonce b { color: #ffd23f; }
 small { font-size: .95rem; color: var(--douce); }
 .nuit small { color: #dbe6ff; }
 
@@ -159,10 +161,11 @@ footer .cadre > :first-child { margin-right: auto; }
   </header>
   <div class="cadre accueil" id="contenu">
     <div>
+      <p class="annonce" hidden><b class="reste"></b> Le 31 décembre à minuit, Futile tire un feu d’artifice sur votre écran.</p>
       <h1>Totalement inutile, donc indispensable.</h1>
       <p>Futile donne à chaque dossier sa couleur et son emoji. Votre Mac n’en sera pas plus rapide. Vous, un peu plus joyeux.</p>
       <a class="bouton" href="https://github.com/skidtek/futile/releases/latest/download/Futile.dmg">Télécharger pour Mac</a>
-      <small>Gratuit. Version <span class="version">0.2.6</span>, pour macOS 26 et suivants</small>
+      <small>Gratuit. Version <span class="version">0.2.7</span>, pour macOS 26 et suivants</small>
     </div>
     <div class="fenetre" role="group" aria-label="Essayez : choisissez un dossier, puis sa couleur et son emoji">
       <div class="bureau" id="bureau"></div>
@@ -201,7 +204,7 @@ footer .cadre > :first-child { margin-right: auto; }
     <div>
       <h2 id="titre-effets">Et quand les dossiers sont faits, il neige</h2>
       <p>La neige s’accumule sur vos fenêtres, avec une guirlande si vous voulez, et finit par tomber toute seule quand il y en a trop. Pressé ? Secouez celle-ci en l’attrapant par son titre. Ou passez le curseur dans la neige : elle s’enroule en boule, qu’il ne reste qu’à pousser dans le vide.</p>
-      <p>C’est le premier effet de Futile. D’autres suivront, tout aussi dispensables.</p>
+      <p>Le 31 décembre à minuit, Futile tire aussi un feu d’artifice, avec un décompte de 10 à 0. D’autres effets suivront, tout aussi dispensables.</p>
       <div class="boutons"><button type="button" id="deneiger">Déneiger</button><button type="button" id="pause">Arrêter la neige</button></div>
     </div>
     <div class="fenetre" id="fenetre">
@@ -232,10 +235,11 @@ footer .cadre > :first-child { margin-right: auto; }
 <div class="cadre">
   <section class="telecharger filet" id="telecharger">
     <div>
+      <p class="annonce" hidden><b>Nouveau, à installer avant le 31 décembre.</b> Un décompte de 10 à 0 en étincelles, puis un feu d’artifice à minuit pile. Laissez Futile ouvert, il s’occupe du reste.</p>
       <h2>Vous n’en avez pas besoin. Prenez-la quand même.</h2>
       <p>Ouvrez l’image disque, puis glissez Futile dans le dossier Applications.</p>
       <a class="bouton" href="https://github.com/skidtek/futile/releases/latest/download/Futile.dmg">Télécharger pour Mac</a>
-      <small>Version <span class="version">0.2.6</span>. <a href="https://github.com/skidtek/futile/releases">Toutes les versions et leurs empreintes</a></small>
+      <small>Version <span class="version">0.2.7</span>. <a href="https://github.com/skidtek/futile/releases">Toutes les versions et leurs empreintes</a></small>
     </div>
     <dl>
       <div><dt>Prix</dt><dd>Gratuit, sans abonnement et sans publicité.</dd></div>
@@ -273,6 +277,13 @@ footer .cadre > :first-child { margin-right: auto; }
 </div></footer>
 
 <script>
+// L'annonce du Nouvel An disparaît d'elle-même le 1er janvier 2027
+const jours = Math.round((new Date(2026, 11, 31) - new Date().setHours(0, 0, 0, 0)) / 864e5);
+if (jours >= 0) {
+  document.querySelector('.reste').textContent = jours > 1 ? `Plus que ${jours} jours.` : jours ? 'C’est demain.' : 'C’est ce soir.';
+  document.querySelectorAll('.annonce').forEach(a => a.hidden = false);
+}
+
 // Le dossier à personnaliser
 const COULEURS = [['rose','#ff5c8a'],['orange','#ff8a1f'],['jaune','#ffcc2e'],['vert','#43b85c'],['menthe','#3ccbb4'],['bleu','#2f7bf6'],['violet','#8a5cf0']];
 const MOTIFS = [['une licorne','🦄'],['une pizza','🍕'],['une fusée','🚀'],['une manette','🎮'],['un fantôme','👻'],['un sapin','🎄'],['un arc-en-ciel','🌈']];
